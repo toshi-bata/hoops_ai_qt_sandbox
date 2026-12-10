@@ -637,17 +637,22 @@ QString HPSWidget::s_mfrCkptPath;
 QString HPSWidget::DefaultModelDir()
 {
     // site-packages / models are resolved by the client (see main.cpp). Development builds locate the
-    // checkpoints under HOOPS_AI_HOME; redistributed builds use the "models" folder next to the exe.
-    char const* aiHome = getenv("HOOPS_AI_HOME");
-    QString dir;
-    if (aiHome != nullptr && *aiHome != '\0')
-        dir = QDir::cleanPath(QString::fromLocal8Bit(aiHome) + "/packages/trained_ml_models");
-    else
-        dir = QDir::cleanPath(QCoreApplication::applicationDirPath() + "/../models");
+    // checkpoints under HOOPS_AI_TUTORIALS_DIR (the folder holding HOOPS-AI-tutorials and its data
+    // package, packages/) or, for setups that put packages/ there, HOOPS_AI_HOME; redistributed
+    // builds use the "models" folder next to the exe. The first existing folder wins.
+    for (char const* var : {"HOOPS_AI_TUTORIALS_DIR", "HOOPS_AI_HOME"}) {
+        char const* root = getenv(var);
+        if (root == nullptr || *root == '\0')
+            continue;
+        QString const dir = QDir::cleanPath(QString::fromLocal8Bit(root) + "/packages/trained_ml_models");
+        if (QDir(dir).exists())
+            return dir;
+    }
 
-    if (!QDir(dir).exists())
-        dir = QCoreApplication::applicationDirPath();
-    return dir;
+    QString const dir = QDir::cleanPath(QCoreApplication::applicationDirPath() + "/../models");
+    if (QDir(dir).exists())
+        return dir;
+    return QCoreApplication::applicationDirPath();
 }
 
 QString HPSWidget::PromptForCheckpoint(QWidget* parent)

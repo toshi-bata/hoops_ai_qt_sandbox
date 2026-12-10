@@ -368,9 +368,9 @@ class HPSWidget: public QWidget {
     static bool IsEmbeddingsModelLoaded() { return s_embeddingsModelLoaded; }
 
   private:
-    /* Default directory for the checkpoint-open dialog: <HOOPS_AI_HOME>\packages\trained_ml_models when
-        HOOPS_AI_HOME is set, otherwise <exe>\..\models. Falls back to the exe directory if that folder
-        does not exist. */
+    /* Default directory for the checkpoint-open dialog: the first existing of
+        <HOOPS_AI_TUTORIALS_DIR>\packages\trained_ml_models, <HOOPS_AI_HOME>\packages\trained_ml_models,
+        <exe>\..\models, and finally the exe directory. */
     static QString DefaultModelDir();
 
   public:

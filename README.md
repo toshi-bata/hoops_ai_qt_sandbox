@@ -41,9 +41,9 @@ The bridge itself is introduced in
 
 | Component | Version |
 | --- | --- |
-| HOOPS Visualize Desktop | 2026.2.0 |
-| HOOPS Exchange | 2026.2.0 (must match the version used by HOOPS AI — see notes below) |
-| HOOPS AI | V1.1 (tested with 1.1.1) |
+| HOOPS Visualize Desktop | 2026.9.0 |
+| HOOPS Exchange | 2026.9.0 (must match the version used by HOOPS AI — HOOPS AI 1.2 uses Exchange 26.9.0; see notes below) |
+| HOOPS AI | V1.2 (tested with 1.2.0) |
 | `hoops_ai_native_bridge` | matching build |
 | Qt | 6.5.3 (msvc2019_64 on Windows / gcc_64 on Linux, or a distro Qt6 package) |
 | Python | 3.12 |
@@ -71,10 +71,15 @@ this repository (see `.gitignore`); create it locally with your `HOOPS_LICENSE` 
    - `HEXCHANGE_INSTALL_DIR` — HOOPS Exchange install directory
    - `HAI_BRIDGE_INSTALL_DIR` — `hoops_ai_native_bridge` install directory
    - `QT_INSTALL_DIR` — Qt 6.5.3 (msvc2019_64) install directory
-   - `HOOPS_AI_HOME` — *(optional, development only)* resolves site-packages at
+   - `HOOPS_AI_HOME` — *(optional, development only)* the folder that holds HOOPS AI's `.venv`
+     (e.g. `C:\SDK\HOOPS_AI\V1.2`); site-packages is resolved at
      `<home>\.venv\Lib\site-packages`. When unset, the client falls back to the redistribution
      layout `<exe>\..\.venv\Lib\site-packages`. The client resolves site-packages and passes it to
      the bridge as UTF-8.
+   - `HOOPS_AI_TUTORIALS_DIR` — *(optional, development only)* the folder where you placed
+     HOOPS-AI-tutorials and its data package, `packages\` (e.g.
+     `C:\SDK\HOOPS_AI\V1.2\HOOPS-AI-tutorials`). Used only as the default folder of the checkpoint
+     dialog, `<dir>\packages\trained_ml_models` (see "Loading AI models" below).
    - `HOOPS_AI_PYTHON_HOME` — *(optional)* Python 3.12 install directory. Normally not needed: the
      bridge auto-detects Python from the Windows registry (PEP 514). Set it only for unusual
      configurations where auto-detection fails.
@@ -109,7 +114,7 @@ machine.
    ```bash
    cp _linux_env.sh.example _linux_env.sh
    # edit HVISUALIZE_INSTALL_DIR, HEXCHANGE_INSTALL_DIR, HAI_BRIDGE_INSTALL_DIR,
-   # QT_INSTALL_DIR, HOOPS_AI_HOME in _linux_env.sh
+   # QT_INSTALL_DIR, HOOPS_AI_HOME, HOOPS_AI_TUTORIALS_DIR in _linux_env.sh
    source _linux_env.sh
    ```
 
@@ -160,12 +165,12 @@ machine.
   Visualize sample without Exchange/HOOPS AI.
 - `hps_sprk_exchange` loads Exchange's shared library by its unversioned name, `libA3DLIBS.so`, but
   the Exchange package under `bin/linux64/` only ships the versioned file (e.g.
-  `libA3DLIBS.so.26.2.0`). If you see `WARNING! Cannot find Exchange libraries` or the app aborts
+  `libA3DLIBS.so.26.9.0`). If you see `WARNING! Cannot find Exchange libraries` or the app aborts
   with `failed to load Exchange libraries`, create the missing symlink once per Exchange install:
 
   ```bash
   cd "$HEXCHANGE_INSTALL_DIR/bin/linux64"
-  ln -sf libA3DLIBS.so.26.2.0 libA3DLIBS.so   # adjust the version suffix to match what's shipped
+  ln -sf libA3DLIBS.so.26.9.0 libA3DLIBS.so   # adjust the version suffix to match what's shipped
   ```
 
 ## Loading AI models (`.ckpt`)
@@ -178,9 +183,11 @@ menu:
   automatically.
 - A loaded model is kept for the lifetime of the process and reused without prompting. Pick another
   file from the File menu to swap it (the MFR and similarity slots are independent).
-- Default folder of the selection dialog:
-  - `HOOPS_AI_HOME` set: `<HOOPS_AI_HOME>\packages\trained_ml_models`
-  - unset: `<exe>\..\models` (redistribution layout; falls back to the exe folder if absent)
+- Default folder of the selection dialog — the first of these that exists:
+  1. `<HOOPS_AI_TUTORIALS_DIR>\packages\trained_ml_models`
+  2. `<HOOPS_AI_HOME>\packages\trained_ml_models` (for setups that put `packages\` under HOOPS_AI_HOME)
+  3. `<exe>\..\models` (redistribution layout)
+  4. the exe folder
 
 ## Redistribution (running on a clean machine)
 
@@ -330,9 +337,9 @@ The defaults are only a starting point — adjust them for your data and machine
   Running other heavy work on the same PC during the add makes this far more likely. On a 32 GB
   laptop, 20 workers already sit at 83–86% memory use — close to that threshold — so parts can tip
   into the heavy retry if you keep working on the same PC.
-- Windows 11 power throttling (EcoQoS) can move work onto efficiency cores when the window is hidden
-  or minimized, slowing the add dramatically. Run large batches on a dedicated machine for
-  predictable throughput.
+- With HOOPS AI 1.1, Windows 11 power throttling (EcoQoS) can move work onto efficiency cores when the
+  window is hidden or minimized, slowing the add dramatically. HOOPS AI 1.2 avoids this. Run large
+  batches on a dedicated machine for predictable throughput.
 
 Raise the **Pass 2 time limit** if large assemblies are still being skipped; lower the **Pass 2
 workers** if Pass 2 runs out of memory.

@@ -35,9 +35,9 @@ HOOPS Visualize Desktop に同梱されている `qt_sandbox` サンプルから
 
 | コンポーネント | バージョン |
 | --- | --- |
-| HOOPS Visualize Desktop | 2026.2.0 |
-| HOOPS Exchange | 2026.2.0（HOOPS AI が使用するバージョンと一致している必要があります — 下記の補足を参照） |
-| HOOPS AI | V1.1 (tested with 1.1.1) |
+| HOOPS Visualize Desktop | 2026.9.0 |
+| HOOPS Exchange | 2026.9.0（HOOPS AI が使用するバージョンと一致している必要があります — HOOPS AI 1.2 は Exchange 26.9.0 を使用します。下記の補足を参照） |
+| HOOPS AI | V1.2 (tested with 1.2.0) |
 | `hoops_ai_native_bridge` | 対応するビルド |
 | Qt | 6.5.3（Windows では msvc2019_64、Linux では gcc_64、またはディストリビューションの Qt6 パッケージ） |
 | Python | 3.12 |
@@ -65,10 +65,14 @@ Exchange — すべてをカバーするため、使用するキーで 3 つす�
    - `HEXCHANGE_INSTALL_DIR` — HOOPS Exchange のインストールディレクトリ
    - `HAI_BRIDGE_INSTALL_DIR` — `hoops_ai_native_bridge` のインストールディレクトリ
    - `QT_INSTALL_DIR` — Qt 6.5.3（msvc2019_64）のインストールディレクトリ
-   - `HOOPS_AI_HOME` — *（任意、開発時のみ）* site-packages を
+   - `HOOPS_AI_HOME` — *（任意、開発時のみ）* HOOPS AI の `.venv` があるフォルダー
+     （例：`C:\SDK\HOOPS_AI\V1.2`）。site-packages を
      `<home>\.venv\Lib\site-packages` に解決します。設定されていない場合、クライアントは再配布レイアウト
      `<exe>\..\.venv\Lib\site-packages` にフォールバックします。クライアントは site-packages を解決し、
      UTF-8 としてブリッジに渡します。
+   - `HOOPS_AI_TUTORIALS_DIR` — *（任意、開発時のみ）* HOOPS-AI-tutorials とそのデータパッケージ（`packages\`）を
+     置いたフォルダー（例：`C:\SDK\HOOPS_AI\V1.2\HOOPS-AI-tutorials`）。チェックポイント選択ダイアログの既定
+     フォルダー `<dir>\packages\trained_ml_models` にだけ使われます（下記の「AI モデルの読み込み」を参照）。
    - `HOOPS_AI_PYTHON_HOME` — *（任意）* Python 3.12 のインストールディレクトリ。通常は不要です。ブリッジは
      Windows レジストリ（PEP 514）から Python を自動検出します。自動検出が失敗する特殊な構成の場合にのみ
      設定してください。
@@ -103,7 +107,7 @@ Exchange — すべてをカバーするため、使用するキーで 3 つす�
    ```bash
    cp _linux_env.sh.example _linux_env.sh
    # edit HVISUALIZE_INSTALL_DIR, HEXCHANGE_INSTALL_DIR, HAI_BRIDGE_INSTALL_DIR,
-   # QT_INSTALL_DIR, HOOPS_AI_HOME in _linux_env.sh
+   # QT_INSTALL_DIR, HOOPS_AI_HOME, HOOPS_AI_TUTORIALS_DIR in _linux_env.sh
    source _linux_env.sh
    ```
 
@@ -153,14 +157,14 @@ Exchange — すべてをカバーするため、使用するキーで 3 つす�
 - `hps_qt_sandbox.pro` の `USING_EXCHANGE` は既定で `1` です。Exchange/HOOPS AI なしの Visualize サンプルだけが
   必要な場合は、そこで `0` に設定してください。
 - `hps_sprk_exchange` は Exchange の共有ライブラリをバージョンなしの名前 `libA3DLIBS.so` で読み込みますが、
-  `bin/linux64/` 以下の Exchange パッケージにはバージョン付きのファイル（例：`libA3DLIBS.so.26.2.0`）しか
+  `bin/linux64/` 以下の Exchange パッケージにはバージョン付きのファイル（例：`libA3DLIBS.so.26.9.0`）しか
   同梱されていません。`WARNING! Cannot find Exchange libraries` が表示されたり、アプリが
   `failed to load Exchange libraries` で異常終了したりする場合は、Exchange のインストールごとに一度、不足して
   いるシンボリックリンクを作成してください：
 
   ```bash
   cd "$HEXCHANGE_INSTALL_DIR/bin/linux64"
-  ln -sf libA3DLIBS.so.26.2.0 libA3DLIBS.so   # adjust the version suffix to match what's shipped
+  ln -sf libA3DLIBS.so.26.9.0 libA3DLIBS.so   # adjust the version suffix to match what's shipped
   ```
 
 ## AI モデル（`.ckpt`）の読み込み
@@ -172,10 +176,11 @@ MFR モデルと類似部品検索（埋め込み）モデルは、**File** メ�
   表示されます。
 - 読み込んだモデルはプロセスが存続する間保持され、確認なしで再利用されます。File メニューから別のファイルを選ぶと
   入れ替わります（MFR と類似度のスロットは独立しています）。
-- 選択ダイアログの既定フォルダー：
-  - `HOOPS_AI_HOME` が設定されている場合：`<HOOPS_AI_HOME>\packages\trained_ml_models`
-  - 設定されていない場合：`<exe>\..\models`（再配布レイアウト。存在しない場合は exe フォルダーに
-    フォールバックします）
+- 選択ダイアログの既定フォルダー — 次のうち存在する最初のフォルダー：
+  1. `<HOOPS_AI_TUTORIALS_DIR>\packages\trained_ml_models`
+  2. `<HOOPS_AI_HOME>\packages\trained_ml_models`（`packages\` を HOOPS_AI_HOME の下に置いた環境向け）
+  3. `<exe>\..\models`（再配布レイアウト）
+  4. exe フォルダー
 
 ## 再配布（クリーンな環境での実行）
 
@@ -323,8 +328,8 @@ MFR モデルと類似部品検索（埋め込み）モデルは、**File** メ�
   を参照）。追加処理の最中に同じ PC で他の重い作業を実行すると、これがはるかに起きやすくなります。32 GB の
   ノートPCでは、20 ワーカーですでにメモリ使用率が 83〜86% — その閾値に近い — にあるため、同じ PC で作業を続けると
   部品が Heavy リトライに回ることがあります。
-- Windows 11 の電力スロットリング（EcoQoS）は、ウィンドウが隠されたり最小化されたりすると処理を効率コア（E コア）
-  に移すことがあり、追加処理が大幅に遅くなります。予測可能なスループットのためには、大きなバッチは専用のマシンで
+- HOOPS AI 1.1 では、Windows 11 の電力スロットリング（EcoQoS）により、ウィンドウが隠されたり最小化されたりすると
+  処理が効率コア（E コア）に移されることがあり、追加処理が大幅に遅くなります。HOOPS AI 1.2 ではこれが回避されます。予測可能なスループットのためには、大きなバッチは専用のマシンで
   実行してください。
 
 大きなアセンブリがまだスキップされる場合は **Pass 2 time limit** を上げ、Pass 2 がメモリ不足になる場合は

@@ -1,15 +1,18 @@
 # HVISUALIZE_INSTALL_DIR/HEXCHANGE_INSTALL_DIR must match the Exchange version used by HOOPS AI.
 # A version mismatch loads two different builds of the same Exchange shared libs into one process
 # and causes a crash.
-export HVISUALIZE_INSTALL_DIR=/path/to/HOOPS_Visualize_2026.2.0
-export HEXCHANGE_INSTALL_DIR=/path/to/HOOPS_Exchange_2026.2.0
+export HVISUALIZE_INSTALL_DIR=/path/to/HOOPS_Visualize_2026.9.0
+export HEXCHANGE_INSTALL_DIR=/path/to/HOOPS_Exchange_2026.9.0
 export HAI_BRIDGE_INSTALL_DIR=/path/to/hoops_ai_native_bridge
 export QT_INSTALL_DIR=/path/to/Qt/6.5.3/gcc_64
 
 # (Optional, development only) Used to resolve site-packages at <HOOPS_AI_HOME>/.venv/lib/pythonX.Y/site-packages.
 # Not needed for redistribution: the client falls back to the .venv next to the executable
 # (<exe_dir>/../.venv).
-export HOOPS_AI_HOME=/path/to/HOOPS_AI/V1.1
+export HOOPS_AI_HOME=/path/to/HOOPS_AI/V1.2
+# (Optional, development only) Folder where HOOPS-AI-tutorials and its data package (packages/) were placed.
+# Only used as the default folder of the checkpoint dialog: <HOOPS_AI_TUTORIALS_DIR>/packages/trained_ml_models.
+export HOOPS_AI_TUTORIALS_DIR=/path/to/HOOPS_AI/V1.2/HOOPS-AI-tutorials
 # (Optional) Normally not required. The bridge auto-detects a shared Python 3.12
 # (libpython3.12.so.1.0) on the system. Only if auto-detection fails, uncomment the next line and
 # set the path to a Python 3.12 install with a shared library.

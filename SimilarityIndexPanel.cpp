@@ -149,7 +149,9 @@ QString normPathKey(const QString& p)
 // the bridge runs hoops_ai in-process) and OVERWRITES it on every embed_shape_batch call. Parse
 // the freshest one into normalizedPath -> reason. The reason's first line is kept; a cumulative
 // timeout carries "Timeout" so the caller can distinguish a timed-out heavy assembly from a
-// genuine CAD error. Returns an empty map when the file is absent/unreadable.
+// genuine CAD error. Each entry's "item" is the absolute input path in hoops_ai 1.1 and
+// {"cad_paths": [<absolute path>, ...]} in 1.2, where a failed item is a pack of files; every
+// path of a pack gets that entry's reason. Returns an empty map when the file is absent/unreadable.
 QMap<QString, QString> readErrorSummaryReasons()
 {
     QMap<QString, QString> reasons;
@@ -166,12 +168,20 @@ QMap<QString, QString> readErrorSummaryReasons()
         if (!v.isObject())
             continue;
         QJsonObject const o = v.toObject();
-        QString const item = o.value(QStringLiteral("item")).toString();
+        QJsonValue const item = o.value(QStringLiteral("item"));
+        QStringList paths;
+        if (item.isObject()) {
+            for (const QJsonValue& p : item.toObject().value(QStringLiteral("cad_paths")).toArray())
+                paths << p.toString();
+        } else {
+            paths << item.toString();
+        }
         QString error = o.value(QStringLiteral("error")).toString();
-        if (item.isEmpty())
-            continue;
         error = error.section(QLatin1Char('\n'), 0, 0).trimmed();
-        reasons.insert(normPathKey(item), error);
+        for (const QString& p : paths) {
+            if (!p.isEmpty())
+                reasons.insert(normPathKey(p), error);
+        }
     }
     return reasons;
 }

@@ -1885,10 +1885,10 @@ void SimilarityIndexPanel::onAddFolder()
         tr("Pass 1 embeds all files; Pass 2 re-embeds only the ones that time out."), &dlg));
     dlgLayout->addWidget(new QLabel(pass1DefaultNote, &dlg));
     auto* pass1CautionLabel = new QLabel(
-        tr("Keep this window visible and avoid other heavy work while it runs: memory above 90% "
-           "makes hoops_ai restart workers and can send parts to a slow single-worker retry, and "
-           "Windows may move a hidden or minimized "
-           "window's work onto efficiency cores."), &dlg);
+        tr("Avoid other heavy work while it runs: memory above 90% makes hoops_ai restart workers "
+           "and can send parts to a slow single-worker retry. With HOOPS AI 1.1, also keep this "
+           "window visible: Windows may move a hidden or minimized window's work onto efficiency "
+           "cores (HOOPS AI 1.2 avoids this). Run large batches on a dedicated machine."), &dlg);
     pass1CautionLabel->setWordWrap(true);
     dlgLayout->addWidget(pass1CautionLabel);
 

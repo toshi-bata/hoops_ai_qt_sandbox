@@ -1486,6 +1486,31 @@ namespace Property
 		QTreeWidget * tree;
 	};
 
+	class HighlightFormOptionsProperty : public BaseEnumProperty<HPS::HighlightForm::Options>
+	{
+	public:
+		HighlightFormOptionsProperty(
+			QTreeWidget * tree,
+			HPS::HighlightForm::Options & enumValue,
+			const char * name = "Options")
+			: BaseEnumProperty(name, enumValue)
+			, tree(tree)
+		{
+		}
+		void setupChoices()
+		{
+			EnumTypeArray enumValues(5); HPS::UTF8Array enumStrings(5);
+			enumValues[0] = HPS::HighlightForm::Options::None; enumStrings[0] = "None";
+			enumValues[1] = HPS::HighlightForm::Options::Faces; enumStrings[1] = "Faces";
+			enumValues[2] = HPS::HighlightForm::Options::Edges; enumStrings[2] = "Edges";
+			enumValues[3] = HPS::HighlightForm::Options::Vertices; enumStrings[3] = "Vertices";
+			enumValues[4] = HPS::HighlightForm::Options::All; enumStrings[4] = "All";
+			initializeEnumValues(enumValues, enumStrings, tree);
+		}
+	private:
+		QTreeWidget * tree;
+	};
+
 	class MaterialTextureParameterizationProperty : public BaseEnumProperty<HPS::Material::Texture::Parameterization>
 	{
 	public:
@@ -3981,7 +4006,7 @@ namespace Property
 		}
 	};
 	typedef GeometryPointsProperty<HPS::ShellKit> ShellKitPointsProperty;
-	typedef GeometryPointsProperty<HPS::EXPERIMENTAL::CellularVolumeKit> CellularVolumeKitPointsProperty;
+	typedef GeometryPointsProperty<HPS::CellularVolumeKit> CellularVolumeKitPointsProperty;
 	typedef GeometryPointsProperty<HPS::CylinderKit> CylinderKitPointsProperty;
 	typedef GeometryPointsProperty<HPS::LineKit> LineKitPointsProperty;
 	typedef GeometryPointsProperty<HPS::NURBSCurveKit> NURBSCurveKitPointsProperty;
@@ -4004,7 +4029,7 @@ namespace Property
 
 	class CellularVolumeKitCellsListProperty: public BaseProperty {
 	public:
-	    CellularVolumeKitCellsListProperty(HPS::EXPERIMENTAL::CellularVolumeKit const& kit)
+	    CellularVolumeKitCellsListProperty(HPS::CellularVolumeKit const& kit)
 			: BaseProperty("CellsList")
 		{
 			HPS::IntArray cellslist;
@@ -4054,7 +4079,7 @@ namespace Property
 
 	class CellularVolumeKitVertexColorsProperty: public BaseProperty {
 	public:
-	    CellularVolumeKitVertexColorsProperty(HPS::EXPERIMENTAL::CellularVolumeKit const& kit)
+	    CellularVolumeKitVertexColorsProperty(HPS::CellularVolumeKit const& kit)
 			: BaseProperty("VertexColors")
 		{
 			HPS::UTF8 faceQuantity = getVertexColorQuantityForComponent(kit, HPS::CellularVolume::Component::Faces);
@@ -4066,7 +4091,7 @@ namespace Property
 		}
 
 	  private:
-		HPS::UTF8 getVertexColorQuantityForComponent(HPS::EXPERIMENTAL::CellularVolumeKit const& kit, HPS::CellularVolume::Component componentType)
+		HPS::UTF8 getVertexColorQuantityForComponent(HPS::CellularVolumeKit const& kit, HPS::CellularVolume::Component componentType)
 		{
 			HPS::MaterialTypeArray types;
 			HPS::RGBColorArray rgbColors;
@@ -4124,12 +4149,12 @@ namespace Property
 		{}
 	};
 
-	//typedef PolyhedronNormalsProperty<HPS::EXPERIMENTAL::CellularVolumeKit, &HPS::EXPERIMENTAL::CellularVolumeKit::ShowVertexNormals>
+	//typedef PolyhedronNormalsProperty<HPS::CellularVolumeKit, &HPS::CellularVolumeKit::ShowVertexNormals>
 	//    BaseCellularVolumeKitVertexNormalsProperty;
 	//
 	//class CellularVolumeKitVertexNormalsProperty: public BaseCellularVolumeKitVertexNormalsProperty {
 	//public:
-	//    CellularVolumeKitVertexNormalsProperty(HPS::EXPERIMENTAL::CellularVolumeKit const& kit):
+	//    CellularVolumeKitVertexNormalsProperty(HPS::CellularVolumeKit const& kit):
 	//      BaseCellularVolumeKitVertexNormalsProperty("VertexNormals", kit)
 	//	{}
 	//};
@@ -4203,7 +4228,7 @@ namespace Property
 		}
 	};
 	typedef PolyhedronVertexParametersProperty<HPS::ShellKit> ShellKitVertexParametersProperty;
-	typedef PolyhedronVertexParametersProperty<HPS::EXPERIMENTAL::CellularVolumeKit> CellularVolumeKitVertexParametersProperty;
+	typedef PolyhedronVertexParametersProperty<HPS::CellularVolumeKit> CellularVolumeKitVertexParametersProperty;
 	typedef PolyhedronVertexParametersProperty<HPS::MeshKit> MeshKitVertexParametersProperty;
 
 	template <
@@ -4323,7 +4348,7 @@ namespace Property
 	};
 
 	typedef PriorityProperty<HPS::ShellKit> ShellKitPriorityProperty;
-	typedef PriorityProperty<HPS::EXPERIMENTAL::CellularVolumeKit> CellularVolumeKitPriorityProperty;
+	typedef PriorityProperty<HPS::CellularVolumeKit> CellularVolumeKitPriorityProperty;
 	typedef PriorityProperty<HPS::MeshKit> MeshKitPriorityProperty;
 	typedef PriorityProperty<HPS::CylinderKit> CylinderKitPriorityProperty;
 	typedef PriorityProperty<HPS::LineKit> LineKitPriorityProperty;
@@ -4402,7 +4427,7 @@ namespace Property
 	};
 
 	typedef UserDataProperty<HPS::ShellKit> ShellKitUserDataProperty;
-	typedef UserDataProperty<HPS::EXPERIMENTAL::CellularVolumeKit> CellularVolumeKitUserDataProperty;
+	typedef UserDataProperty<HPS::CellularVolumeKit> CellularVolumeKitUserDataProperty;
 	typedef UserDataProperty<HPS::MeshKit> MeshKitUserDataProperty;
 	typedef UserDataProperty<HPS::CylinderKit> CylinderKitUserDataProperty;
 	typedef UserDataProperty<HPS::LineKit> LineKitUserDataProperty;
@@ -5698,7 +5723,7 @@ namespace Property
 		QTreeWidget * tree;
 	};
 	typedef PolyhedronMaterialMappingProperty<HPS::ShellKit> ShellKitMaterialMappingProperty;
-	typedef PolyhedronMaterialMappingProperty<HPS::EXPERIMENTAL::CellularVolumeKit> CellularVolumeKitMaterialMappingProperty;
+	typedef PolyhedronMaterialMappingProperty<HPS::CellularVolumeKit> CellularVolumeKitMaterialMappingProperty;
 	typedef PolyhedronMaterialMappingProperty<HPS::MeshKit> MeshKitMaterialMappingProperty;
 
 	template <typename Kit>
@@ -5775,7 +5800,7 @@ namespace Property
 	class CellularVolumeKitProperty: public RootProperty {
 	public:
 	    CellularVolumeKitProperty(
-			QTreeWidgetItem * ctrl, HPS::EXPERIMENTAL::CellularVolumeKey const& key)
+			QTreeWidgetItem * ctrl, HPS::CellularVolumeKey const& key)
 			: RootProperty(ctrl)
 			, key(key)
 		{
@@ -5807,8 +5832,8 @@ namespace Property
 		}
 
 	private:
-		HPS::EXPERIMENTAL::CellularVolumeKey key;
-		HPS::EXPERIMENTAL::CellularVolumeKit kit;
+		HPS::CellularVolumeKey key;
+		HPS::CellularVolumeKit kit;
 	};
 
 	class MeshKitPointsProperty : public BaseProperty

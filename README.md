@@ -279,6 +279,21 @@ The toolbar has two modes:
   results, filtered by the **similarity slider** (a minimum cosine/blended score). The Tag filter is
   disabled in this mode.
 
+The slider's range and default follow the score scale of the loaded similarity-search checkpoint
+(the score profile). HOOPS AI 1.2's SIGNAL v3 ranks parts at least as well as 1.1's v2
+(SIGNAL-preview), but its scores are much lower: on 4,572 tagged single parts from tmcad, the median
+score between parts of different kinds is 0.497 with v2 and 0.033 with v3. Mapped to the same top
+share of all part pairs, v2's 0.60 corresponds to v3's 0.12 and v2's 0.75 to v3's 0.31. The profile
+is chosen each time a checkpoint is loaded (a file name containing `SIGNAL_v3` selects v3; anything
+else, or no model yet, uses legacy) and switching it resets the slider to the new default. Reloading
+the same checkpoint keeps the value you set. The slider's tooltip and the status bar show the active
+profile.
+
+| Score profile | Part search min | Default | Assembly search min |
+|---------------|-----------------|---------|---------------------|
+| SIGNAL v3 (`HOOPS_Embeddings_SIGNAL_v3.ckpt`) | 0.120 | 0.310 | 0.000 (provisional, not yet measured) |
+| legacy (v2 / SIGNAL-preview / other) | 0.600 | 0.750 | 0.400 |
+
 <p align="center">
   <img src="docs/images/ui-search-results.png" width="820"><br>
   <em>Search mode: parts ranked by similarity to the loaded model, each thumbnail labeled with its

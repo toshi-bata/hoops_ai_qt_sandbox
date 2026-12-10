@@ -411,10 +411,25 @@ constexpr int kListLimit = 0;    // Index listing (OFF): 0 => list every part (p
 // run low, so assembly search needs a low floor to surface any hits; part scores are also geometry-
 // blended and become non-discriminative below ~0.6 (thousands of parts cluster there, beyond the
 // fetched pool), so part search uses a higher floor to keep "shown == all above threshold" honest.
-constexpr int kThreshMin = 400;   // Assembly slider min => 0.400 similarity (low blended scores).
-constexpr int kPartThreshMin = 600; // Part slider min => 0.600 similarity (discriminative range only).
+// The floors and the default also depend on the loaded checkpoint's score scale (score profile):
+// HOOPS AI 1.2's SIGNAL v3 ranks parts at least as well as 1.1's v2 (SIGNAL-preview) but scores
+// far lower (median between parts of different kinds, 4,572 tagged single parts from tmcad: v2
+// 0.497, v3 0.033). Mapping thresholds to the same top share of all part pairs, v2's 0.60 matches
+// v3's 0.12 and v2's 0.75 matches v3's 0.31. See applyScoreProfileForCheckpoint.
+struct ScoreProfile {
+    const char* name;  // Shown in the slider tooltip and the status bar.
+    int partMin;       // Part search slider min (1/1000 units).
+    int assemblyMin;   // Assembly search slider min (1/1000 units).
+    int defaultValue;  // Slider value set when this profile becomes active.
+};
+// v2 / SIGNAL-preview / any checkpoint not recognized as v3: part min 0.600, default 0.750,
+// assembly min 0.400 (low blended scores).
+constexpr ScoreProfile kLegacyProfile = {"legacy", 600, 400, 750};
+// SIGNAL v3 (checkpoint file name contains "SIGNAL_v3"): part min 0.120, default 0.310. The
+// assembly min 0.000 is an unmeasured provisional value (v3 assembly scores have not been
+// evaluated yet).
+constexpr ScoreProfile kSignalV3Profile = {"SIGNAL v3", 120, 0, 310};
 constexpr int kThreshMax = 1000;  // Slider max => 1.000 similarity.
-constexpr int kThreshDefault = 750; // Default => 0.750 similarity.
 constexpr int kThreshStep = 2;    // One tick => 0.002 similarity.
 constexpr double kThreshScale = 1000.0;
 
@@ -1286,8 +1301,8 @@ SimilarityIndexPanel::SimilarityIndexPanel(QWidget* parent)
     threshLayout->setContentsMargins(6, 2, 6, 2);
     threshLayout->addWidget(new QLabel(tr("Min similarity:"), m_thresholdBar));
     m_threshold = new QSlider(Qt::Horizontal, m_thresholdBar);
-    m_threshold->setRange(kThreshMin, kThreshMax);
-    m_threshold->setValue(kThreshDefault);
+    m_threshold->setRange(kLegacyProfile.assemblyMin, kThreshMax);
+    m_threshold->setValue(kLegacyProfile.defaultValue);
     m_threshold->setSingleStep(kThreshStep);
     m_threshold->setPageStep(kThreshStep * 5);
     m_threshold->setTracking(true);
@@ -1297,6 +1312,7 @@ SimilarityIndexPanel::SimilarityIndexPanel(QWidget* parent)
     threshLayout->addWidget(m_thresholdValueLabel);
     connect(m_threshold, &QSlider::valueChanged, this, &SimilarityIndexPanel::onThresholdChanged);
     m_thresholdValueLabel->setText(QStringLiteral("%1").arg(thresholdValue(), 0, 'f', 3));
+    updateThresholdToolTip();
     m_thresholdBar->setVisible(false);
     layout->addWidget(m_thresholdBar);
 
@@ -2296,8 +2312,8 @@ void SimilarityIndexPanel::refreshResults()
     bool const partSearch = m_searchAction->isChecked() && hasModel;
     bool const assemblySearch = m_assemblySearchAction->isChecked() && hasModel;
     bool const searchMode = partSearch || assemblySearch;
-    // The similarity slider filters cosine/blended scores (0.400 E.000) for both part and assembly
-    // search; the tag filter only applies to the index listing.
+    // The similarity slider filters cosine/blended scores (profile min..1.000) for both part and
+    // assembly search; the tag filter only applies to the index listing.
     setThresholdBarVisible(searchMode);
     setTagBarVisible(!searchMode);
 
@@ -2318,14 +2334,57 @@ void SimilarityIndexPanel::refreshResults()
 
 double SimilarityIndexPanel::thresholdValue() const
 {
-    return m_threshold ? m_threshold->value() / kThreshScale : (kThreshDefault / kThreshScale);
+    const ScoreProfile& profile = m_scoreProfileV3 ? kSignalV3Profile : kLegacyProfile;
+    return m_threshold ? m_threshold->value() / kThreshScale : (profile.defaultValue / kThreshScale);
+}
+
+void SimilarityIndexPanel::applyScoreProfileForCheckpoint(const QString& ckptPath)
+{
+    if (!m_threshold)
+        return;
+    // Reloading the same checkpoint keeps the user's slider value; a different checkpoint resets
+    // the slider to its profile's default (scores of different models are not comparable).
+    if (!m_scoreProfileCkptPath.isEmpty()
+        && QFileInfo(m_scoreProfileCkptPath) == QFileInfo(ckptPath))
+        return;
+    m_scoreProfileCkptPath = ckptPath;
+    m_scoreProfileV3 = QFileInfo(ckptPath).fileName().contains(QLatin1String("SIGNAL_v3"),
+                                                                Qt::CaseInsensitive);
+    const ScoreProfile& profile = m_scoreProfileV3 ? kSignalV3Profile : kLegacyProfile;
+    // Not signal-blocked: in search mode the valueChanged handler updates the label and re-filters
+    // the cached hits with the new threshold.
+    m_threshold->setMinimum(m_assemblyThreshRange ? profile.assemblyMin : profile.partMin);
+    m_threshold->setValue(profile.defaultValue);
+    if (m_thresholdValueLabel)
+        m_thresholdValueLabel->setText(QStringLiteral("%1").arg(thresholdValue(), 0, 'f', 3));
+    updateThresholdToolTip();
+    emit statusMessage(tr("Similarity score profile: %1 (default %2)")
+                           .arg(QString::fromLatin1(profile.name))
+                           .arg(profile.defaultValue / kThreshScale, 0, 'f', 3),
+                       5000);
+}
+
+void SimilarityIndexPanel::updateThresholdToolTip()
+{
+    if (!m_threshold)
+        return;
+    const ScoreProfile& profile = m_scoreProfileV3 ? kSignalV3Profile : kLegacyProfile;
+    m_threshold->setToolTip(
+        tr("Score profile: %1 (selected from the loaded checkpoint)\n"
+           "Part search: min %2, default %3\nAssembly search: min %4")
+            .arg(QString::fromLatin1(profile.name))
+            .arg(profile.partMin / kThreshScale, 0, 'f', 3)
+            .arg(profile.defaultValue / kThreshScale, 0, 'f', 3)
+            .arg(profile.assemblyMin / kThreshScale, 0, 'f', 3));
 }
 
 void SimilarityIndexPanel::applyThresholdRangeForMode(bool assemblyMode)
 {
     if (!m_threshold)
         return;
-    const int newMin = assemblyMode ? kThreshMin : kPartThreshMin;
+    m_assemblyThreshRange = assemblyMode;
+    const ScoreProfile& profile = m_scoreProfileV3 ? kSignalV3Profile : kLegacyProfile;
+    const int newMin = assemblyMode ? profile.assemblyMin : profile.partMin;
     if (m_threshold->minimum() == newMin)
         return;
     // Block signals so the automatic value clamp (when the old value falls below the new floor)
@@ -2807,8 +2866,8 @@ void SimilarityIndexPanel::onSearchFinished(bool success, const QVector<SimHit>&
     // Cache the full hit pool so the similarity slider can re-filter it without re-searching.
     m_searchHits = hits;
     setTagBarVisible(false);
-    // Both part and assembly search share the similarity slider (0.400 E.000) to filter the cached
-    // scores.
+    // Both part and assembly search share the similarity slider (profile min..1.000) to filter the
+    // cached scores.
     setThresholdBarVisible(true);
     applyThresholdFilter();
     // Assign Tag becomes available once there is a displayed cluster.

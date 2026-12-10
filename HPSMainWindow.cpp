@@ -4,6 +4,7 @@
 #include "HPSPropertyBrowser.h"
 #include "SimilarityIndexPanel.h"
 #include <QMessageBox>
+#include <QPointer>
 #include <QStatusBar>
 
 HPSMainWindow::HPSMainWindow(QWidget* parent):
@@ -151,6 +152,15 @@ void HPSMainWindow::setupGui()
             this, [this](const QString& text, int timeoutMs) {
                 statusBar()->showMessage(text, timeoutMs);
             });
+#ifdef USING_EXCHANGE
+    // Every successful similarity-model load (File menu, Open Index, or a command's on-demand
+    // prompt) switches the slider to the score profile of that checkpoint.
+    QPointer<SimilarityIndexPanel> const panelForHook = similarityPanel;
+    HPSWidget::SetEmbeddingsModelLoadedHook([panelForHook](QString const& ckptPath) {
+        if (panelForHook)
+            panelForHook->applyScoreProfileForCheckpoint(ckptPath);
+    });
+#endif
 
     QMenu* userCodeMenu = menuBar()->addMenu(tr("&User Code"));
     QAction* userCodeMenu1 = userCodeMenu->addAction(QIcon(":/HPSMainWindow/genericIcon"), "User Code 1");

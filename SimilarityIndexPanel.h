@@ -217,6 +217,12 @@ class SimilarityIndexPanel : public QWidget {
     explicit SimilarityIndexPanel(QWidget* parent = nullptr);
     ~SimilarityIndexPanel() override;
 
+    // Called by the host after every successful similarity-model load. Selects the slider's score
+    // profile from the checkpoint file name ("SIGNAL_v3" => SIGNAL v3, anything else => legacy)
+    // and, when the checkpoint differs from the previous one, resets the slider range and value to
+    // that profile. Reloading the same checkpoint keeps the user's slider value.
+    void applyScoreProfileForCheckpoint(const QString& ckptPath);
+
   public slots:
     // Called by the host whenever a new model is shown in the 3D view; this path becomes both the
     // "add" target and the search query.
@@ -321,11 +327,14 @@ class SimilarityIndexPanel : public QWidget {
     void scrollToRowWhenReady(int row, int token, int attempt);
     // Shows the cached search hits whose score passes the similarity slider (search mode only).
     void applyThresholdFilter();
-    // Current similarity threshold from the slider (0.400 E.000).
+    // Current similarity threshold from the slider (profile min..1.000).
     double thresholdValue() const;
     // Sets the slider's minimum to the floor appropriate for the active search mode (part vs
-    // assembly) and clamps the current value up into the new range. See kPartThreshMin / kThreshMin.
+    // assembly) and the active score profile, and clamps the current value up into the new range.
+    // See kLegacyProfile / kSignalV3Profile.
     void applyThresholdRangeForMode(bool assemblyMode);
+    // Shows the active score profile and its slider values in the slider's tooltip.
+    void updateThresholdToolTip();
     // Ensures thumbnails resolve for the just-opened index: if the bridge's default per-index image
     // folder is missing, prompts (once, remembered per index in QSettings) for a separate image
     // folder and applies it via HoopsAiIndex::setThumbnailDir. faissPath is the opened .faiss path.
@@ -376,9 +385,12 @@ class SimilarityIndexPanel : public QWidget {
     QProgressBar*    m_pass2Bar = nullptr;
     QLabel*          m_pass2Status = nullptr;
     QWidget*         m_thresholdBar = nullptr;   // Container for the similarity slider + labels.
-    QSlider*         m_threshold = nullptr;      // Min-similarity slider (400 E000 => 0.400 E.000).
+    QSlider*         m_threshold = nullptr;      // Min-similarity slider (1/1000 units; 1000 => 1.000).
     QLabel*          m_thresholdValueLabel = nullptr;
     QTimer*          m_thresholdDebounce = nullptr;  // Coalesces rapid slider ticks into one filter.
+    bool             m_scoreProfileV3 = false;   // Slider score profile: SIGNAL v3 (true) or legacy.
+    QString          m_scoreProfileCkptPath;     // Checkpoint the score profile was last applied for.
+    bool             m_assemblyThreshRange = false;  // Slider range currently set for assembly search.
     QWidget*         m_tagBar = nullptr;         // Container for the tag filter combobox (OFF mode).
     QComboBox*       m_tagFilter = nullptr;      // "All" + one entry per tag; filters the listing.
     QWidget*         m_infoPanel = nullptr;      // Bottom panel showing current index metadata.

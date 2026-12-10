@@ -769,7 +769,16 @@ bool HPSWidget::LoadEmbeddingsModelFrom(QString const& path, QString& out_errorM
     }
     s_embeddingsCkptPath = path;
     s_embeddingsModelLoaded = true;
+    if (s_embeddingsModelLoadedHook)
+        s_embeddingsModelLoadedHook(path);
     return true;
+}
+
+std::function<void(QString const&)> HPSWidget::s_embeddingsModelLoadedHook;
+
+void HPSWidget::SetEmbeddingsModelLoadedHook(std::function<void(QString const&)> hook)
+{
+    s_embeddingsModelLoadedHook = std::move(hook);
 }
 
 bool HPSWidget::EnsureEmbeddingsReady(QString& out_errorMessage)

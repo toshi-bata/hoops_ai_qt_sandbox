@@ -11,6 +11,7 @@
     #include "hoops_ai_bridge.h"
     #include "hoops_license.h"
     #include <QMap>
+    #include <functional>
     #include <vector>
 #endif
 
@@ -356,6 +357,14 @@ class HPSWidget: public QWidget {
         the path in s_embeddingsCkptPath and sets s_embeddingsModelLoaded. Callable from the File menu
         (HPSMainWindow) to load or swap the similarity-search model. */
     static bool LoadEmbeddingsModelFrom(QString const& path, QString& out_errorMessage);
+
+    /* Called with the checkpoint path after every successful LoadEmbeddingsModelFrom, whichever
+        caller triggered the load. The main window uses it to switch the similarity slider's score
+        profile. */
+    static void SetEmbeddingsModelLoadedHook(std::function<void(QString const&)> hook);
+
+  private:
+    static std::function<void(QString const&)> s_embeddingsModelLoadedHook;
 
   public:
     /* Ensures a similarity-search model is loaded, prompting with a checkpoint-open dialog if needed.

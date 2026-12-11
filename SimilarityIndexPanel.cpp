@@ -1043,12 +1043,35 @@ void IndexWorker::doAddFolder(const QStringList& cadPaths, int pass1Workers, int
     // Feature B: forward hoops_ai's live tqdm progress to the busy dialog. The callback fires on
     // THIS worker thread from inside the bridge; it only reads m_currentPass (worker-thread state)
     // and emits a queued signal, so it is safe. phase 1 is hoops_ai's built-in heavy 1-worker
-    // fallback (RAM-driven), phase 0 the main pool.
+    // fallback (RAM-driven), phase 0 the main pool. phase 2 is the inference step ("Embedding
+    // bodies") that runs after every file has been read: done/total count inference batches (not
+    // files) and errors/heavy are -1, so the last counts seen in this pass are shown instead and
+    // the pass's bar is re-ranged to the batch count (onAddFolderProgress follows total).
     m_currentPass = 1;
     HoopsAiIndex::setAddFolderProgressCallback(
-        [this](int phase, int done, int total, int errors, int heavy) {
-            QString phaseTxt = (phase == 1) ? tr("heavy fallback (1 worker)") : tr("embedding");
-            QString txt = tr("%1 %2/%3").arg(phaseTxt).arg(done).arg(total);
+        [this, lastPass = 0, lastErrors = -1, lastHeavy = -1](
+            int phase, int done, int total, int errors, int heavy) mutable {
+            if (lastPass != m_currentPass) {
+                lastPass = m_currentPass;
+                lastErrors = -1;
+                lastHeavy = -1;
+            }
+            if (phase == 2) {
+                errors = lastErrors;
+                heavy = lastHeavy;
+            } else {
+                if (errors >= 0)
+                    lastErrors = errors;
+                if (heavy >= 0)
+                    lastHeavy = heavy;
+            }
+            QString txt;
+            if (phase == 2) {
+                txt = tr("all files read · inference %1/%2 batches").arg(done).arg(total);
+            } else {
+                QString phaseTxt = (phase == 1) ? tr("heavy fallback (1 worker)") : tr("embedding");
+                txt = tr("%1 %2/%3").arg(phaseTxt).arg(done).arg(total);
+            }
             if (errors > 0)
                 txt += tr(" · errors %1").arg(errors);
             if (heavy > 0)

@@ -1042,9 +1042,11 @@ void IndexWorker::doAddFolder(const QStringList& cadPaths, int pass1Workers, int
 
     // Feature B: forward hoops_ai's live tqdm progress to the busy dialog. The callback fires on
     // THIS worker thread from inside the bridge; it only reads m_currentPass (worker-thread state)
-    // and emits a queued signal, so it is safe. phase 1 is hoops_ai's built-in heavy 1-worker
-    // fallback (RAM-driven), phase 0 the main pool. phase 2 is the inference step ("Embedding
-    // bodies") that runs after every file has been read: done/total count inference batches (not
+    // and emits a queued signal, so it is safe. phase 0 is the main pool. phase 1 is, with hoops_ai
+    // 1.2, the second "Encoding CAD packs" bar: files of packs (8 files each) that failed by
+    // exceeding the time limit are retried one at a time (with hoops_ai 1.1 it was the RAM-driven
+    // "Heavy Files (1 worker)" fallback). phase 2 is the inference step ("Embedding bodies") that
+    // runs after every file has been read: done/total count inference batches (not
     // files) and errors/heavy are -1, so the last counts seen in this pass are shown instead and
     // the pass's bar is re-ranged to the batch count (onAddFolderProgress follows total).
     m_currentPass = 1;
@@ -1069,7 +1071,8 @@ void IndexWorker::doAddFolder(const QStringList& cadPaths, int pass1Workers, int
             if (phase == 2) {
                 txt = tr("all files read · inference %1/%2 batches").arg(done).arg(total);
             } else {
-                QString phaseTxt = (phase == 1) ? tr("heavy fallback (1 worker)") : tr("embedding");
+                QString const phaseTxt = (phase == 1) ? tr("retrying files from failed packs")
+                                                      : tr("embedding");
                 txt = tr("%1 %2/%3").arg(phaseTxt).arg(done).arg(total);
             }
             if (errors > 0)
@@ -1983,7 +1986,7 @@ void SimilarityIndexPanel::onAddFolder()
         tr("Adding %n CAD file(s) to the index…", "", total), m_addFolderDialog));
 
     // ---- Pass 1 section ----
-    auto* p1Title = new QLabel(tr("Pass 1  Eembedding all files"), m_addFolderDialog);
+    auto* p1Title = new QLabel(tr("Pass 1  Embedding all files"), m_addFolderDialog);
     QFont sectionFont = p1Title->font();
     sectionFont.setBold(true);
     p1Title->setFont(sectionFont);
@@ -1999,7 +2002,7 @@ void SimilarityIndexPanel::onAddFolder()
     m_pass2Section = new QWidget(m_addFolderDialog);
     auto* p2Layout = new QVBoxLayout(m_pass2Section);
     p2Layout->setContentsMargins(0, 0, 0, 0);
-    auto* p2Title = new QLabel(tr("Pass 2  Eretrying heavy files"), m_pass2Section);
+    auto* p2Title = new QLabel(tr("Pass 2  Retrying heavy files"), m_pass2Section);
     p2Title->setFont(sectionFont);
     p2Layout->addWidget(p2Title);
     m_pass2Bar = new QProgressBar(m_pass2Section);

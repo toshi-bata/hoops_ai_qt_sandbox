@@ -97,11 +97,13 @@ class HoopsAiIndex {
     /* Live progress of the CURRENT/next addCadFolder call. The bridge parses hoops_ai's tqdm bar
         and invokes this callback (possibly many times per second) from the WORKER thread, so the
         callback must be cheap and thread-safe (e.g. emit a queued Qt signal). phase: 0 = main
-        worker pool, 1 = heavy-file 1-worker fallback, 2 = inference ("Embedding bodies", run after
-        every file has been read; done/total count inference batches, not files, and errors/heavy
-        are -1), -1 = unknown; done/total are the current bar's counts; errors/heavy are the tqdm
-        postfix counters (-1 when absent). Pass a default-constructed (empty) std::function to stop
-        forwarding. Registration is process-global. */
+        worker pool, 1 = per-file retry (hoops_ai 1.2: the second "Encoding CAD packs" bar, which
+        retries one at a time the files of packs that failed by exceeding the time limit; hoops_ai
+        1.1: the RAM-driven heavy-file 1-worker fallback), 2 = inference ("Embedding bodies", run
+        after every file has been read; done/total count inference batches, not files, and
+        errors/heavy are -1), -1 = unknown; done/total are the current bar's counts; errors/heavy
+        are the tqdm postfix counters (-1 when absent). Pass a default-constructed (empty)
+        std::function to stop forwarding. Registration is process-global. */
     using ProgressCallback =
         std::function<void(int phase, int done, int total, int errors, int heavy)>;
     static void setAddFolderProgressCallback(ProgressCallback callback);
